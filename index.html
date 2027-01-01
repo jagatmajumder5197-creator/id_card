@@ -42,7 +42,7 @@
         </select>
       </div>
       <div id="studentList" class="student-list">
-        <div class="empty-state">Click "Sync Sheet & Drive" or configure API URL in script.js</div>
+        <div class="empty-state">Click "Sync Sheet & Drive" to load students.</div>
       </div>
     </section>
 
@@ -57,15 +57,15 @@
         <div class="form-grid">
           <div class="form-group">
             <label>UID *</label>
-            <input type="text" id="f_UID" required placeholder="e.g. SKS2027001" oninput="updateLivePreview()" />
+            <input type="text" id="f_UID" required placeholder="e.g. ANA08" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
             <label>CLASS_SEC *</label>
-            <input type="text" id="f_CLASS_SEC" required placeholder="e.g. UKG_A" oninput="updateLivePreview()" />
+            <input type="text" id="f_CLASS_SEC" required placeholder="e.g. NUR_A" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
             <label>ROLL NO *</label>
-            <input type="text" id="f_ROLL" required placeholder="e.g. 04" oninput="updateLivePreview()" />
+            <input type="text" id="f_ROLL" required placeholder="e.g. 08" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
             <label>PHONE NO *</label>
@@ -97,7 +97,6 @@
             <button type="button" class="tab-btn" onclick="switchPhotoTab('upload')">Local File</button>
           </div>
 
-          <!-- TAB A: WEBCAM -->
           <div id="tab-webcam" class="tab-content active">
             <div class="webcam-stage">
               <video id="webcamVideo" autoplay playsinline></video>
@@ -111,7 +110,6 @@
             </div>
           </div>
 
-          <!-- TAB B: GOOGLE DRIVE GALLERY -->
           <div id="tab-drive" class="tab-content">
             <div class="drive-search">
               <input type="text" id="driveSearch" placeholder="Filter saved Drive photos by UID or Name..." oninput="renderDriveGallery()" />
@@ -119,7 +117,6 @@
             <div id="driveGallery" class="drive-grid"></div>
           </div>
 
-          <!-- TAB C: LOCAL FILE UPLOAD -->
           <div id="tab-upload" class="tab-content">
             <input type="file" id="localPhotoInput" accept="image/*" onchange="handleLocalPhoto(event)" />
           </div>
@@ -139,7 +136,6 @@
         <button class="btn btn-sm btn-secondary" onclick="resetDesignSettings()">Reset Layout</button>
       </div>
 
-      <!-- DESIGN CUSTOMIZATION CONTROLS -->
       <div class="design-controls">
         <div class="ctrl-row">
           <label>Orientation</label>
@@ -202,20 +198,20 @@
         <div id="idCardPreview" class="id-card vertical">
           <img id="cardBgImg" class="card-bg" src="Images/bg.png" alt="" onerror="this.style.display='none'" />
 
-          <!-- CENTERED SCHOOL HEADER + TOP-RIGHT QR -->
-          <div class="card-top-bar">
-            <div class="card-header-center">
-              <img class="card-logo" src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
+          <!-- TOP ROW: LOGO + CENTER SCHOOL INFO + TOP-RIGHT QR -->
+          <div class="card-header">
+            <img class="card-logo" src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
+            <div class="card-school-info">
               <div id="pSchoolName" class="school-title">SHRIPUR KINDERGARTEN SCHOOL</div>
               <div id="pSubHeader" class="school-sub">Shripur, PO: Jharbari, PS: Goalpokher, U/D &bull; 9593211171</div>
             </div>
-            <div class="qr-box-top-right">
+            <div class="qr-box-top">
               <div id="dynamicQrContainer"></div>
               <img id="staticQrImg" src="Images/qr.png" alt="QR" style="display:none;" />
             </div>
           </div>
 
-          <!-- PHOTO & STUDENT DETAILS -->
+          <!-- BODY: LEFT PHOTO + RIGHT DETAILS -->
           <div class="card-body">
             <div class="photo-wrapper">
               <img id="pStudentPhoto" src="https://via.placeholder.com/150x180?text=PHOTO" alt="Student" />
@@ -224,33 +220,18 @@
             <div class="student-details">
               <div id="pName" class="st-name">STUDENT NAME</div>
               <table class="info-table">
-                <tr>
-                  <th>Father's Name</th>
-                  <td>: <span id="pFather">FATHER NAME</span></td>
-                </tr>
-                <tr>
-                  <th>Class / Sec</th>
-                  <td>: <span id="pClassSec">UKG_A</span></td>
-                </tr>
-                <tr>
-                  <th>Roll No</th>
-                  <td>: <span id="pRoll">04</span></td>
-                </tr>
-                <tr>
-                  <th>Phone</th>
-                  <td>: <span id="pMobile">9876543210</span></td>
-                </tr>
-                <tr id="rowAddress">
-                  <th>Address</th>
-                  <td>: <span id="pAddress">VILLAGE, POST</span></td>
-                </tr>
+                <tr><th>Father's Name</th><td>: <span id="pFather">FATHER NAME</span></td></tr>
+                <tr><th>Class / Sec</th><td>: <span id="pClassSec">NUR_A</span></td></tr>
+                <tr><th>Roll No</th><td>: <span id="pRoll">08</span></td></tr>
+                <tr><th>Phone</th><td>: <span id="pMobile">9876543210</span></td></tr>
+                <tr id="rowAddress"><th>Address</th><td>: <span id="pAddress">VILLAGE, POST</span></td></tr>
               </table>
             </div>
           </div>
 
           <!-- FOOTER: SMALL UID ON LEFT + TINY PRINCIPAL SIGN ON RIGHT -->
           <div class="card-footer">
-            <div id="pUidSmall" class="uid-small">UID: SKS2027001</div>
+            <div id="pUidSmall" class="uid-small">UID: ANA08</div>
             <div class="sign-box">
               <img src="Images/principal.png" alt="Principal Sign" class="principal-sign-tiny" onerror="this.style.display='none'" />
               <span class="sign-label">Principal</span>
@@ -276,7 +257,7 @@
     </div>
   </div>
 
-  <!-- DEDICATED PRINT CONTAINER (VISIBLE ONLY DURING PRINTING) -->
+  <!-- DEDICATED PRINT CONTAINER -->
   <div id="printArea" class="print-only"></div>
 
   <script src="script.js"></script>
