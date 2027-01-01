@@ -197,7 +197,33 @@ body { background: #eef2f7; color: #1e293b; }
   .print-only { display: block !important; }
   .id-card {
     box-shadow: none !important; border: none !important;
+
+
+    
     page-break-after: always; break-after: page;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
+}
+
+
+.top-meta-row {
+  position: relative; z-index: 1;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1.5mm 3mm 0.5mm;
+}
+.id-badge {
+  background: var(--accent); color: #fff;
+  font-size: 6pt; font-weight: 800; letter-spacing: 0.5px;
+  padding: 0.6mm 2.5mm; border-radius: 3mm;
+}
+.qr-box-top img, .qr-box-top canvas {
+  width: 9mm; height: 9mm; display: block;
+  border: 0.3mm solid #cbd5e1; background: #fff; padding: 0.3mm;
+}
+.session-badge {
+  font-size: 7pt; font-weight: 800; color: var(--primary);
+  border: 0.4mm solid var(--primary); padding: 0.3mm 2mm; border-radius: 1.5mm;
+}
+.principal-sign {
+  height: 7mm; width: auto; object-fit: contain; display: block; margin: 0 auto 0.3mm;
 }
