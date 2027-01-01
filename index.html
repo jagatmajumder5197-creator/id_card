@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student ID Card Studio & Portal</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+  <!-- TOP HEADER BAR -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <img src="Images/school/logo.png" alt="Logo" onerror="this.style.display='none'" />
+      <div>
+        <h1>STUDENT ID CARD STUDIO</h1>
+        <span>Live Webcam Capture &bull; Google Drive Sync &bull; CR80 Print Engine</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <input type="password" id="apiPin" placeholder="Security PIN" value="1234" title="Apps Script PIN" />
+      <button class="btn btn-secondary" onclick="loadDatabase()">Sync Sheet & Drive</button>
+      <button class="btn btn-warning" onclick="openBatchModal()">Print Queue (<span id="queueCount">0</span>)</button>
+      <button class="btn btn-primary" onclick="printSingleCard()">Print Current Card</button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="workspace no-print">
+
+    <!-- COLUMN 1: STUDENT DIRECTORY -->
+    <section class="panel directory-panel">
+      <div class="panel-header">
+        <h2>1. Student Directory</h2>
+        <button class="btn btn-sm btn-success" onclick="createNewStudent()">+ New</button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Search UID, Name, Roll..." oninput="filterStudents()" />
+        <select id="classFilter" onchange="filterStudents()">
+          <option value="">All Classes</option>
+        </select>
+      </div>
+      <div id="studentList" class="student-list">
+        <div class="empty-state">Click "Sync Sheet & Drive" or configure API URL in app.js</div>
+      </div>
+    </section>
+
+    <!-- COLUMN 2: DATA EDITOR & WEBCAM STUDIO -->
+    <section class="panel editor-panel">
+      <div class="panel-header">
+        <h2>2. Student Record & Photo Capture</h2>
+        <span id="syncStatus" class="badge">Ready</span>
+      </div>
+
+      <form id="studentForm" onsubmit="saveStudentRecord(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>UID *</label>
+            <input type="text" id="f_UID" required placeholder="e.g. SKS2027001" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group">
+            <label>CLASS & SEC *</label>
+            <input type="text" id="f_CLASS_SEC" required placeholder="e.g. UKG_A" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group">
+            <label>ROLL NO *</label>
+            <input type="text" id="f_ROLL" required placeholder="e.g. 04" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group">
+            <label>MOBILE NO *</label>
+            <input type="text" id="f_MOBILE_NO" required placeholder="e.g. 9876543210" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group full">
+            <label>STUDENT NAME *</label>
+            <input type="text" id="f_NAME" required placeholder="Full Name" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group full">
+            <label>FATHER'S NAME *</label>
+            <input type="text" id="f_FATHER_NAME" required placeholder="Father's Full Name" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group full">
+            <label>ADDRESS *</label>
+            <input type="text" id="f_ADDRESS" required placeholder="Village, Post, District" oninput="updateLivePreview()" />
+          </div>
+          <div class="form-group full">
+            <label>PHOTO URL (Auto-filled from Drive / Webcam)</label>
+            <input type="text" id="f_PHOTO_URL" placeholder="https://..." oninput="loadPhotoFromUrl()" />
+          </div>
+        </div>
+
+        <!-- LIVE WEBCAM & DRIVE PHOTO MANAGER -->
+        <div class="camera-box">
+          <div class="camera-tabs">
+            <button type="button" class="tab-btn active" onclick="switchPhotoTab('webcam')">Live Webcam</button>
+            <button type="button" class="tab-btn" onclick="switchPhotoTab('drive')">ID_PHOTO Drive Gallery</button>
+            <button type="button" class="tab-btn" onclick="switchPhotoTab('upload')">Local File</button>
+          </div>
+
+          <!-- TAB A: WEBCAM -->
+          <div id="tab-webcam" class="tab-content active">
+            <div class="webcam-stage">
+              <video id="webcamVideo" autoplay playsinline></video>
+              <div class="face-guide"></div>
+              <canvas id="captureCanvas" width="300" height="360" style="display:none;"></canvas>
+            </div>
+            <div class="camera-controls">
+              <select id="cameraSelect"></select>
+              <button type="button" class="btn btn-secondary" onclick="startWebcam()">Start Camera</button>
+              <button type="button" class="btn btn-danger" onclick="captureSnapshot()">Capture Photo</button>
+            </div>
+          </div>
+
+          <!-- TAB B: GOOGLE DRIVE GALLERY -->
+          <div id="tab-drive" class="tab-content">
+            <div class="drive-search">
+              <input type="text" id="driveSearch" placeholder="Filter saved Drive photos by UID or Name..." oninput="renderDriveGallery()" />
+            </div>
+            <div id="driveGallery" class="drive-grid"></div>
+          </div>
+
+          <!-- TAB C: LOCAL FILE UPLOAD -->
+          <div id="tab-upload" class="tab-content">
+            <input type="file" id="localPhotoInput" accept="image/*" onchange="handleLocalPhoto(event)" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success btn-lg">Save Record & Photo to Google Drive</button>
+          <button type="button" class="btn btn-warning" onclick="addToPrintQueue()">+ Add to Batch Queue</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- COLUMN 3: DESIGN EDITOR & LIVE CARD PREVIEW -->
+    <section class="panel preview-panel">
+      <div class="panel-header">
+        <h2>3. Card Design & Live Preview</h2>
+        <button class="btn btn-sm btn-secondary" onclick="resetDesignSettings()">Reset Layout</button>
+      </div>
+
+      <!-- DESIGN CUSTOMIZATION CONTROLS -->
+      <div class="design-controls">
+        <div class="ctrl-row">
+          <label>Orientation</label>
+          <select id="cfgOrientation" onchange="applyDesignSettings()">
+            <option value="vertical">Vertical (54mm x 85.6mm)</option>
+            <option value="horizontal">Horizontal (85.6mm x 54mm)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label>School Title</label>
+          <input type="text" id="cfgSchoolName" value="SHRIPUR KINDERGARTEN SCHOOL" oninput="applyDesignSettings()" />
+        </div>
+        <div class="ctrl-row">
+          <label>Sub-Header / Session</label>
+          <input type="text" id="cfgSubHeader" value="STUDENT IDENTITY CARD • SESSION 2027" oninput="applyDesignSettings()" />
+        </div>
+        <div class="ctrl-grid-3">
+          <div>
+            <label>Primary Color</label>
+            <input type="color" id="cfgPrimaryColor" value="#0f3d7a" onchange="applyDesignSettings()" />
+          </div>
+          <div>
+            <label>Accent Color</label>
+            <input type="color" id="cfgAccentColor" value="#c81e51" onchange="applyDesignSettings()" />
+          </div>
+          <div>
+            <label>Photo Shape</label>
+            <select id="cfgPhotoShape" onchange="applyDesignSettings()">
+              <option value="6px">Rounded Box</option>
+              <option value="50%">Circle</option>
+              <option value="0px">Square</option>
+            </select>
+          </div>
+        </div>
+        <div class="ctrl-grid-3">
+          <div>
+            <label>Font Scale (%)</label>
+            <input type="number" id="cfgFontScale" value="100" min="80" max="130" oninput="applyDesignSettings()" />
+          </div>
+          <div>
+            <label>Photo Y-Offset</label>
+            <input type="number" id="cfgPhotoOffset" value="0" min="-20" max="20" oninput="applyDesignSettings()" />
+          </div>
+          <div>
+            <label>QR Mode</label>
+            <select id="cfgQrMode" onchange="updateLivePreview()">
+              <option value="dynamic">Dynamic UID QR</option>
+              <option value="static">Static qr.png</option>
+            </select>
+          </div>
+        </div>
+        <div class="ctrl-toggles">
+          <label><input type="checkbox" id="cfgShowBg" checked onchange="applyDesignSettings()" /> Use bg.png</label>
+          <label><input type="checkbox" id="cfgShowUid" checked onchange="updateLivePreview()" /> Show UID</label>
+          <label><input type="checkbox" id="cfgShowAddress" checked onchange="updateLivePreview()" /> Show Address</label>
+        </div>
+      </div>
+
+      <!-- LIVE ID CARD PREVIEW STAGE -->
+      <div class="preview-stage">
+        <div id="idCardPreview" class="id-card vertical">
+          <img id="cardBgImg" class="card-bg" src="Images/school/bg.png" alt="" onerror="this.style.display='none'" />
+          
+          <div class="card-header">
+            <img class="card-logo" src="Images/school/logo.png" alt="Logo" onerror="this.style.display='none'" />
+            <div class="card-school-info">
+              <div id="pSchoolName" class="school-title">SHRIPUR KINDERGARTEN SCHOOL</div>
+              <div id="pSubHeader" class="school-sub">STUDENT IDENTITY CARD • SESSION 2027</div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="photo-wrapper">
+              <img id="pStudentPhoto" src="https://via.placeholder.com/150x180?text=PHOTO" alt="Student" />
+            </div>
+
+            <div class="student-details">
+              <div id="pName" class="st-name">STUDENT NAME</div>
+              <div id="pUidBadge" class="st-uid">UID: SKS2027001</div>
+              <table class="info-table">
+                <tr><th>Class/Sec</th><td>: <span id="pClassSec">UKG_A</span></td></tr>
+                <tr><th>Roll No</th><td>: <span id="pRoll">04</span></td></tr>
+                <tr><th>Father</th><td>: <span id="pFather">FATHER NAME</span></td></tr>
+                <tr><th>Mobile</th><td>: <span id="pMobile">9876543210</span></td></tr>
+                <tr id="rowAddress"><th>Address</th><td>: <span id="pAddress">VILLAGE, POST</span></td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <div class="qr-box">
+              <div id="dynamicQrContainer"></div>
+              <img id="staticQrImg" src="Images/school/qr.png" alt="QR" style="display:none;" />
+            </div>
+            <div class="sign-box">
+              <div class="sign-line"></div>
+              <span>Authorized Signatory</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BATCH PRINT QUEUE MODAL -->
+  <div id="batchModal" class="modal no-print" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Batch Print Queue (CR80 PVC Cards)</h3>
+        <button class="btn btn-sm btn-danger" onclick="closeBatchModal()">Close</button>
+      </div>
+      <div id="batchList" class="batch-list"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="clearBatchQueue()">Clear Queue</button>
+        <button class="btn btn-primary" onclick="printBatchCards()">Print All Queued Cards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED PRINT CONTAINER (VISIBLE ONLY DURING PRINTING) -->
+  <div id="printArea" class="print-only"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
