@@ -12,9 +12,9 @@
   <!-- TOP HEADER BAR -->
   <header class="topbar no-print">
     <div class="brand">
-      <img src="Images/school/logo.png" alt="Logo" onerror="this.style.display='none'" />
+      <img src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
       <div>
-        <h1>STUDENT ID CARD STUDIO</h1>
+        <h1>JAGATINFRAS_ID_CARD</h1>
         <span>Live Webcam Capture &bull; Google Drive Sync &bull; CR80 Print Engine</span>
       </div>
     </div>
@@ -38,7 +38,7 @@
       <div class="filter-bar">
         <input type="text" id="searchInput" placeholder="Search UID, Name, Roll..." oninput="filterStudents()" />
         <select id="classFilter" onchange="filterStudents()">
-          <option value="">All Classes</option>
+          <option value="">ALL CLASSESS</option>
         </select>
       </div>
       <div id="studentList" class="student-list">
@@ -50,7 +50,7 @@
     <section class="panel editor-panel">
       <div class="panel-header">
         <h2>2. Student Record & Photo Capture</h2>
-        <span id="syncStatus" class="badge">Ready</span>
+        <span id="syncStatus" class="badge">READY</span>
       </div>
 
       <form id="studentForm" onsubmit="saveStudentRecord(event)">
@@ -60,7 +60,7 @@
             <input type="text" id="f_UID" required placeholder="e.g. SKS2027001" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
-            <label>CLASS & SEC *</label>
+            <label>CLASS_SEC *</label>
             <input type="text" id="f_CLASS_SEC" required placeholder="e.g. UKG_A" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
@@ -68,7 +68,7 @@
             <input type="text" id="f_ROLL" required placeholder="e.g. 04" oninput="updateLivePreview()" />
           </div>
           <div class="form-group">
-            <label>MOBILE NO *</label>
+            <label>PHONE NO *</label>
             <input type="text" id="f_MOBILE_NO" required placeholder="e.g. 9876543210" oninput="updateLivePreview()" />
           </div>
           <div class="form-group full">
