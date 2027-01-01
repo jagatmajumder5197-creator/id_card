@@ -177,7 +177,7 @@
         <div class="ctrl-grid-3">
           <div>
             <label>Font Scale (%)</label>
-            <input type="number" id="cfgFontScale" value="100" min="80" max="130" oninput="applyDesignSettings()" />
+            <input type="number" id="cfgFontScale" value="105" min="80" max="135" oninput="applyDesignSettings()" />
           </div>
           <div>
             <label>Photo Y-Offset</label>
@@ -202,24 +202,20 @@
         <div id="idCardPreview" class="id-card vertical">
           <img id="cardBgImg" class="card-bg" src="Images/bg.png" alt="" onerror="this.style.display='none'" />
 
-          <div class="card-header">
-            <img class="card-logo" src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
-            <div class="card-school-info">
+          <!-- CENTERED SCHOOL HEADER + TOP-RIGHT QR -->
+          <div class="card-top-bar">
+            <div class="card-header-center">
+              <img class="card-logo" src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
               <div id="pSchoolName" class="school-title">SHRIPUR KINDERGARTEN SCHOOL</div>
               <div id="pSubHeader" class="school-sub">Shripur, PO: Jharbari, PS: Goalpokher, U/D &bull; 9593211171</div>
             </div>
-          </div>
-
-          <!-- TOP ROW: IDENTITY BADGE + QR CODE -->
-          <div class="top-meta-row">
-            <span class="id-badge">IDENTITY CARD</span>
-            <div class="qr-box-top">
+            <div class="qr-box-top-right">
               <div id="dynamicQrContainer"></div>
               <img id="staticQrImg" src="Images/qr.png" alt="QR" style="display:none;" />
             </div>
           </div>
 
-          <!-- PHOTO & STUDENT DETAILS (NO UID) -->
+          <!-- PHOTO & STUDENT DETAILS -->
           <div class="card-body">
             <div class="photo-wrapper">
               <img id="pStudentPhoto" src="https://via.placeholder.com/150x180?text=PHOTO" alt="Student" />
@@ -228,21 +224,36 @@
             <div class="student-details">
               <div id="pName" class="st-name">STUDENT NAME</div>
               <table class="info-table">
-                <tr><th>Father's Name</th><td>: <span id="pFather">FATHER NAME</span></td></tr>
-                <tr><th>Class / Sec</th><td>: <span id="pClassSec">UKG_A</span></td></tr>
-                <tr><th>Roll No</th><td>: <span id="pRoll">04</span></td></tr>
-                <tr><th>Phone</th><td>: <span id="pMobile">9876543210</span></td></tr>
-                <tr id="rowAddress"><th>Address</th><td>: <span id="pAddress">VILLAGE, POST</span></td></tr>
+                <tr>
+                  <th>Father's Name</th>
+                  <td>: <span id="pFather">FATHER NAME</span></td>
+                </tr>
+                <tr>
+                  <th>Class / Sec</th>
+                  <td>: <span id="pClassSec">UKG_A</span></td>
+                </tr>
+                <tr>
+                  <th>Roll No</th>
+                  <td>: <span id="pRoll">04</span></td>
+                </tr>
+                <tr>
+                  <th>Phone</th>
+                  <td>: <span id="pMobile">9876543210</span></td>
+                </tr>
+                <tr id="rowAddress">
+                  <th>Address</th>
+                  <td>: <span id="pAddress">VILLAGE, POST</span></td>
+                </tr>
               </table>
             </div>
           </div>
 
-          <!-- FOOTER: SESSION + PRINCIPAL SIGNATURE -->
+          <!-- FOOTER: SMALL UID ON LEFT + TINY PRINCIPAL SIGN ON RIGHT -->
           <div class="card-footer">
-            <div class="session-badge">2027</div>
+            <div id="pUidSmall" class="uid-small">UID: SKS2027001</div>
             <div class="sign-box">
-              <img src="Images/principal.png" alt="Principal Sign" class="principal-sign" onerror="this.style.display='none'" />
-              <span>Principal</span>
+              <img src="Images/principal.png" alt="Principal Sign" class="principal-sign-tiny" onerror="this.style.display='none'" />
+              <span class="sign-label">Principal</span>
             </div>
           </div>
         </div>
