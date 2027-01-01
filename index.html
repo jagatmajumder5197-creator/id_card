@@ -38,11 +38,11 @@
       <div class="filter-bar">
         <input type="text" id="searchInput" placeholder="Search UID, Name, Roll..." oninput="filterStudents()" />
         <select id="classFilter" onchange="filterStudents()">
-          <option value="">ALL CLASSESS</option>
+          <option value="">ALL CLASSES</option>
         </select>
       </div>
       <div id="studentList" class="student-list">
-        <div class="empty-state">Click "Sync Sheet & Drive" or configure API URL in app.js</div>
+        <div class="empty-state">Click "Sync Sheet & Drive" or configure API URL in script.js</div>
       </div>
     </section>
 
@@ -153,8 +153,8 @@
           <input type="text" id="cfgSchoolName" value="SHRIPUR KINDERGARTEN SCHOOL" oninput="applyDesignSettings()" />
         </div>
         <div class="ctrl-row">
-          <label>Sub-Header / Session</label>
-          <input type="text" id="cfgSubHeader" value="STUDENT IDENTITY CARD • SESSION 2027" oninput="applyDesignSettings()" />
+          <label>Sub-Header / Address</label>
+          <input type="text" id="cfgSubHeader" value="Shripur, PO: Jharbari, PS: Goalpokher, U/D &bull; 9593211171" oninput="applyDesignSettings()" />
         </div>
         <div class="ctrl-grid-3">
           <div>
@@ -186,14 +186,13 @@
           <div>
             <label>QR Mode</label>
             <select id="cfgQrMode" onchange="updateLivePreview()">
-              <option value="dynamic">Dynamic UID QR</option>
+              <option value="dynamic">Dynamic QR</option>
               <option value="static">Static qr.png</option>
             </select>
           </div>
         </div>
         <div class="ctrl-toggles">
           <label><input type="checkbox" id="cfgShowBg" checked onchange="applyDesignSettings()" /> Use bg.png</label>
-          <label><input type="checkbox" id="cfgShowUid" checked onchange="updateLivePreview()" /> Show UID</label>
           <label><input type="checkbox" id="cfgShowAddress" checked onchange="updateLivePreview()" /> Show Address</label>
         </div>
       </div>
@@ -201,16 +200,26 @@
       <!-- LIVE ID CARD PREVIEW STAGE -->
       <div class="preview-stage">
         <div id="idCardPreview" class="id-card vertical">
-          <img id="cardBgImg" class="card-bg" src="Images/school/bg.png" alt="" onerror="this.style.display='none'" />
-          
+          <img id="cardBgImg" class="card-bg" src="Images/bg.png" alt="" onerror="this.style.display='none'" />
+
           <div class="card-header">
-            <img class="card-logo" src="Images/school/logo.png" alt="Logo" onerror="this.style.display='none'" />
+            <img class="card-logo" src="Images/logo.png" alt="Logo" onerror="this.style.display='none'" />
             <div class="card-school-info">
               <div id="pSchoolName" class="school-title">SHRIPUR KINDERGARTEN SCHOOL</div>
-              <div id="pSubHeader" class="school-sub">STUDENT IDENTITY CARD • SESSION 2027</div>
+              <div id="pSubHeader" class="school-sub">Shripur, PO: Jharbari, PS: Goalpokher, U/D &bull; 9593211171</div>
             </div>
           </div>
 
+          <!-- TOP ROW: IDENTITY BADGE + QR CODE -->
+          <div class="top-meta-row">
+            <span class="id-badge">IDENTITY CARD</span>
+            <div class="qr-box-top">
+              <div id="dynamicQrContainer"></div>
+              <img id="staticQrImg" src="Images/qr.png" alt="QR" style="display:none;" />
+            </div>
+          </div>
+
+          <!-- PHOTO & STUDENT DETAILS (NO UID) -->
           <div class="card-body">
             <div class="photo-wrapper">
               <img id="pStudentPhoto" src="https://via.placeholder.com/150x180?text=PHOTO" alt="Student" />
@@ -218,25 +227,22 @@
 
             <div class="student-details">
               <div id="pName" class="st-name">STUDENT NAME</div>
-              <div id="pUidBadge" class="st-uid">UID: SKS2027001</div>
               <table class="info-table">
-                <tr><th>Class/Sec</th><td>: <span id="pClassSec">UKG_A</span></td></tr>
+                <tr><th>Father's Name</th><td>: <span id="pFather">FATHER NAME</span></td></tr>
+                <tr><th>Class / Sec</th><td>: <span id="pClassSec">UKG_A</span></td></tr>
                 <tr><th>Roll No</th><td>: <span id="pRoll">04</span></td></tr>
-                <tr><th>Father</th><td>: <span id="pFather">FATHER NAME</span></td></tr>
-                <tr><th>Mobile</th><td>: <span id="pMobile">9876543210</span></td></tr>
+                <tr><th>Phone</th><td>: <span id="pMobile">9876543210</span></td></tr>
                 <tr id="rowAddress"><th>Address</th><td>: <span id="pAddress">VILLAGE, POST</span></td></tr>
               </table>
             </div>
           </div>
 
+          <!-- FOOTER: SESSION + PRINCIPAL SIGNATURE -->
           <div class="card-footer">
-            <div class="qr-box">
-              <div id="dynamicQrContainer"></div>
-              <img id="staticQrImg" src="Images/school/qr.png" alt="QR" style="display:none;" />
-            </div>
+            <div class="session-badge">2027</div>
             <div class="sign-box">
-              <div class="sign-line"></div>
-              <span>Authorized Signatory</span>
+              <img src="Images/principal.png" alt="Principal Sign" class="principal-sign" onerror="this.style.display='none'" />
+              <span>Principal</span>
             </div>
           </div>
         </div>
@@ -261,7 +267,7 @@
 
   <!-- DEDICATED PRINT CONTAINER (VISIBLE ONLY DURING PRINTING) -->
   <div id="printArea" class="print-only"></div>
-  
+
   <script src="script.js"></script>
 </body>
 </html>
