@@ -1,5 +1,4 @@
-const APPS_SCRIPT_URL = https://script.google.com/macros/s/AKfycbwcJ7RhcL8kjwae71BCZq8zpGxBHnuuS2YGgwDFP6gXS9CvdjRLQ91Y-VA-l5j_ToOQqg/exec;
-
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwcJ7RhcL8kjwae71BCZq8zpGxBHnuuS2YGgwDFP6gXS9CvdjRLQ91Y-VA-l5j_ToOQqg/exec";
 let allStudents = [];
 let drivePhotos = [];
 let batchQueue = [];
