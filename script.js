@@ -1,363 +1,203 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxFcutPmsywXYfJUhTPkuB4Jz3Vp7wuY-wNjVk70bwAXkhDKvZpg_F0jk7Twk9VM1ca_Q/exec";
+'use strict';
+// Apps Script /exec URL এখানে বসান, অথবা প্রথম Sync-এ চাওয়া হবে
+const APPS_SCRIPT_URL = '';
+const $ = id => document.getElementById(id);
+const FIELDS = ['UID','CLASS_SEC','ROLL','NAME','FATHER_NAME','ADDRESS','MOBILE_NO','PHOTO_URL'];
+const OPTS = ['orient','qrMode','title','sub','primary','accent','shape','scale','offset','useBg','showAddr'];
+const DEFAULTS = Object.fromEntries(OPTS.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value]));
+let students = [], photos = [], queue = [], photoData = '', stream = null;
 
-let students = [];
-let drivePhotos = [];
-let printQueue = [];
-let webcamStream = null;
-let capturedDataUrl = "";
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = m => { $('status').textContent = m; };
 
-function normalizeStudent(raw) {
+function normalize(r) {
+  const u = {};
+  for (const k in r) u[k.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_')] = r[k];
+  const pick = (...keys) => String(keys.map(k => u[k]).find(v => v !== undefined && v !== '') ?? '').trim();
   return {
-    UID: String(raw.UID || raw.uid || "").trim(),
-    CLASS_SEC: String(raw.CLASS_SEC || raw.class_sec || raw.CLASS || "").trim(),
-    ROLL: String(raw.ROLL || raw.roll || "").trim(),
-    NAME: String(raw.NAME || raw.name || "").trim(),
-    FATHER_NAME: String(raw.FATHER_NAME || raw.father_name || raw.FATHERS_NAME || "").trim(),
-    ADDRESS: String(raw.ADDRESS || raw.address || "").trim(),
-    MOBILE_NO: String(raw.MOBILE_NO || raw.PHONE_NO || raw.phone_no || raw.mobile_no || "").trim(),
-    PHOTO_URL: String(raw.PHOTO_URL || raw.photo_url || "").trim()
+    UID: pick('UID'), CLASS_SEC: pick('CLASS_SEC','CLASS'), ROLL: pick('ROLL'), NAME: pick('NAME'),
+    FATHER_NAME: pick('FATHER_NAME','FATHERS_NAME'), ADDRESS: pick('ADDRESS'),
+    MOBILE_NO: pick('MOBILE_NO','PHONE_NO'), PHOTO_URL: pick('PHOTO_URL')
   };
 }
+function driveUrl(url) {
+  const m = String(url || '').match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]+)/);
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` : (url || '');
+}
+const readForm = () => Object.fromEntries(FIELDS.map(k => [k, $(k).value.trim()]));
+const current = () => ({ ...readForm(), photoData });
 
-async function loadDatabase() {
-  const statusEl = document.getElementById("syncStatus");
-  statusEl.textContent = "SYNCING...";
+function qrData(s) {
+  if ($('qrMode').value === 'static' || typeof qrcode !== 'function') return 'Images/qr.png';
   try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?action=getAll`, { cache: "no-store" });
-    const data = await res.json();
-    if (data.status !== "success") throw new Error(data.message || "Sync failed");
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, 'M');
+    q.addData(`UID: ${s.UID}\nName: ${s.NAME}\nClass: ${s.CLASS_SEC}\nRoll: ${s.ROLL}\nPhone: ${s.MOBILE_NO}`);
+    q.make();
+    return q.createDataURL(6, 12);
+  } catch (e) { say('QR তৈরি হয়নি: তথ্য খুব বড়।'); return 'Images/qr.png'; }
+}
+const img = (src, cls = '') => src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.style.display='none'">` : '';
+const size = (text, width, max) => Math.min(max, width * 2 / (Math.max(text.length, 1) * 0.68)).toFixed(2);
 
-    students = (data.students || []).map(normalizeStudent).filter(s => s.UID || s.NAME);
-    drivePhotos = data.drivePhotos || [];
+// Preview ও Print দুটোই এই একই function থেকে তৈরি হয়
+function buildCard(s, isPreview) {
+  const o = $('orient').value, title = $('title').value, sub = $('sub').value;
+  const w = o === 'vertical' ? 30 : 59;
+  const field = (label, val, cls = '') => `<div class="f ${cls}"><b>${label}</b><span>${esc(val)}</span></div>`;
+  return `<div class="card ${o}" style="--p:${$('primary').value};--a:${$('accent').value};--r:${$('shape').value};--s:${$('scale').value};--y:${$('offset').value}mm">
+  ${$('useBg').checked ? img('Images/bg.png', 'bg') : ''}
+  ${img('Images/logo.png', 'logo')}
+  <div class="head"><div class="school" style="font-size:${size(title, w, 3.2)}mm">${esc(title)}</div><div class="sub" style="font-size:${size(sub, w, 2)}mm">${esc(sub)}</div></div>
+  <div class="qr"${isPreview ? ' id="dynamicQrContainer"' : ''}>${img(qrData(s))}</div>
+  <div class="photo">${img(s.photoData || driveUrl(s.PHOTO_URL))}</div>
+  <div class="info"><div class="name">${esc(s.NAME)}</div>
+    ${field("Father's Name", s.FATHER_NAME, 'father')}${field('Class / Sec', s.CLASS_SEC)}${field('Roll No', s.ROLL)}${field('Phone', s.MOBILE_NO)}
+    ${$('showAddr').checked ? field('Address', s.ADDRESS, 'addr') : ''}</div>
+  <div class="uid">UID: ${esc(s.UID)}</div>
+  <div class="sign">${img('Images/principal.png')}Principal</div></div>`;
+}
+function render() {
+  const old = $('dynamicQrContainer');
+  if (old) old.innerHTML = '';
+  $('preview').innerHTML = buildCard(current(), true);
+}
 
-    populateClassFilter();
-    renderStudentList(students);
-    renderDriveGallery();
-    statusEl.textContent = `Synced (${students.length})`;
+function fill(s) {
+  FIELDS.forEach(k => { $(k).value = s[k] || ''; });
+  photoData = ''; $('fileInput').value = ''; render();
+}
+function renderList() {
+  const q = $('search').value.toLowerCase(), c = $('classFilter').value;
+  $('list').innerHTML = students.map((s, i) => ({ s, i }))
+    .filter(({ s }) => (!c || s.CLASS_SEC === c) && `${s.UID} ${s.NAME} ${s.ROLL}`.toLowerCase().includes(q))
+    .map(({ s, i }) => `<li><button data-i="${i}">${s.PHOTO_URL ? '🟢' : '🔴'} ${esc(s.NAME)}<br><small>${esc(s.UID)} | ${esc(s.CLASS_SEC)} | Roll ${esc(s.ROLL)}</small></button></li>`)
+    .join('') || '<li>কোনো student পাওয়া যায়নি।</li>';
+}
+function renderGallery() {
+  const q = $('photoSearch').value.toLowerCase();
+  $('gallery').innerHTML = photos.map((p, i) => ({ p, i })).filter(({ p }) => p.name.toLowerCase().includes(q))
+    .map(({ p, i }) => `<button data-i="${i}" title="${esc(p.name)}">${img(driveUrl(p.url))}<br>${esc(p.name)}</button>`).join('');
+}
 
-    if (students.length > 0) selectStudent(students[0]);
-  } catch (err) {
-    console.error(err);
-    statusEl.textContent = "ERROR";
-    alert("Sync failed: " + err.message);
+function endpoint() {
+  let u = APPS_SCRIPT_URL || localStorage.getItem('idcard_url');
+  if (!u) {
+    u = (prompt('Apps Script Web App URL (/exec)') || '').trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) throw new Error('সঠিক /exec URL দিন');
+    localStorage.setItem('idcard_url', u);
   }
+  return u;
 }
-
-function populateClassFilter() {
-  const select = document.getElementById("classFilter");
-  const classes = [...new Set(students.map(s => s.CLASS_SEC).filter(Boolean))].sort();
-  select.innerHTML = `<option value="">ALL CLASSES (${students.length})</option>` +
-    classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+async function api(url, options) {
+  const res = await fetch(url, options);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Server error');
+  return data;
 }
-
-function renderStudentList(list) {
-  const container = document.getElementById("studentList");
-  if (!list.length) {
-    container.innerHTML = `<div class="empty-state">No matching students</div>`;
-    return;
-  }
-  container.innerHTML = list.map(s => `
-    <div class="student-item" onclick='selectStudentByUid(${JSON.stringify(s.UID)})'>
-      <div><strong>${escapeHtml(s.NAME)}</strong> ${s.PHOTO_URL ? "📷" : "⚠️"}</div>
-      <small>UID: ${escapeHtml(s.UID)} • ${escapeHtml(s.CLASS_SEC)} • Roll: ${escapeHtml(s.ROLL)}</small>
-    </div>
-  `).join("");
-}
-
-function selectStudentByUid(uid) {
-  const s = students.find(x => x.UID === uid);
-  if (s) selectStudent(s);
-}
-
-function filterStudents() {
-  const q = document.getElementById("searchInput").value.toLowerCase().trim();
-  const cls = document.getElementById("classFilter").value;
-  const filtered = students.filter(s => {
-    const matchClass = !cls || s.CLASS_SEC === cls;
-    const matchText = !q ||
-      s.UID.toLowerCase().includes(q) ||
-      s.NAME.toLowerCase().includes(q) ||
-      s.ROLL.toLowerCase().includes(q);
-    return matchClass && matchText;
-  });
-  renderStudentList(filtered);
-}
-
-function selectStudent(s) {
-  const st = normalizeStudent(s);
-  document.getElementById("f_UID").value = st.UID;
-  document.getElementById("f_CLASS_SEC").value = st.CLASS_SEC;
-  document.getElementById("f_ROLL").value = st.ROLL;
-  document.getElementById("f_MOBILE_NO").value = st.MOBILE_NO;
-  document.getElementById("f_NAME").value = st.NAME;
-  document.getElementById("f_FATHER_NAME").value = st.FATHER_NAME;
-  document.getElementById("f_ADDRESS").value = st.ADDRESS;
-  document.getElementById("f_PHOTO_URL").value = st.PHOTO_URL;
-  capturedDataUrl = "";
-  updateLivePreview();
-}
-
-function createNewStudent() {
-  document.getElementById("studentForm").reset();
-  capturedDataUrl = "";
-  updateLivePreview();
-}
-
-function updateLivePreview() {
-  const uid = document.getElementById("f_UID").value.trim();
-  const cls = document.getElementById("f_CLASS_SEC").value.trim();
-  const roll = document.getElementById("f_ROLL").value.trim();
-  const phone = document.getElementById("f_MOBILE_NO").value.trim();
-  const name = document.getElementById("f_NAME").value.trim();
-  const father = document.getElementById("f_FATHER_NAME").value.trim();
-  const addr = document.getElementById("f_ADDRESS").value.trim();
-  const photoUrl = document.getElementById("f_PHOTO_URL").value.trim();
-
-  document.getElementById("pName").textContent = name || "STUDENT NAME";
-  document.getElementById("pFather").textContent = father || "FATHER NAME";
-  document.getElementById("pClassSec").textContent = cls || "-";
-  document.getElementById("pRoll").textContent = roll || "-";
-  document.getElementById("pMobile").textContent = phone || "-";
-  document.getElementById("pAddress").textContent = addr || "-";
-  document.getElementById("pUidSmall").textContent = `UID: ${uid || "-"}`;
-
-  document.getElementById("rowAddress").style.display =
-    document.getElementById("cfgShowAddress").checked ? "" : "none";
-
-  const photoImg = document.getElementById("pStudentPhoto");
-  if (capturedDataUrl) {
-    photoImg.src = capturedDataUrl;
-  } else if (photoUrl) {
-    photoImg.src = photoUrl;
-  } else {
-    photoImg.src = "https://via.placeholder.com/150x180?text=PHOTO";
-  }
-
-  // QR RENDER (ALWAYS CLEAR OLD QR FIRST)
-  const qrMode = document.getElementById("cfgQrMode").value;
-  const dynBox = document.getElementById("dynamicQrContainer");
-  const statImg = document.getElementById("staticQrImg");
-
-  if (qrMode === "static") {
-    dynBox.style.display = "none";
-    statImg.style.display = "block";
-  } else {
-    statImg.style.display = "none";
-    dynBox.style.display = "block";
-    dynBox.innerHTML = "";
-    const qrPayload = `${uid || "NO_UID"}|${name || ""}|${cls || ""}|${roll || ""}`;
-    if (window.QRCode) {
-      new QRCode(dynBox, {
-        text: qrPayload,
-        width: 120,
-        height: 120,
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-  }
-}
-
-function applyDesignSettings() {
-  const card = document.getElementById("idCardPreview");
-  const orient = document.getElementById("cfgOrientation").value;
-  card.className = `id-card ${orient}`;
-
-  const primary = document.getElementById("cfgPrimaryColor").value;
-  const accent = document.getElementById("cfgAccentColor").value;
-  const radius = document.getElementById("cfgPhotoShape").value;
-  const scale = (Number(document.getElementById("cfgFontScale").value) || 100) / 100;
-  const offsetY = Number(document.getElementById("cfgPhotoOffset").value) || 0;
-
-  document.documentElement.style.setProperty("--primary", primary);
-  document.documentElement.style.setProperty("--accent", accent);
-  document.documentElement.style.setProperty("--photo-radius", radius);
-  document.documentElement.style.setProperty("--font-scale", String(scale));
-  document.documentElement.style.setProperty("--photo-offset-y", `${offsetY}px`);
-
-  document.getElementById("pSchoolName").textContent = document.getElementById("cfgSchoolName").value;
-  document.getElementById("pSubHeader").textContent = document.getElementById("cfgSubHeader").value;
-
-  const bgImg = document.getElementById("cardBgImg");
-  const showBg = document.getElementById("cfgShowBg").checked;
-  bgImg.style.display = showBg ? "block" : "none";
-}
-
-function resetDesignSettings() {
-  document.getElementById("cfgOrientation").value = "vertical";
-  document.getElementById("cfgSchoolName").value = "SHRIPUR KINDERGARTEN SCHOOL";
-  document.getElementById("cfgSubHeader").value = "Shripur, PO: Jharbari, PS: Goalpokher, U/D • 9593211171";
-  document.getElementById("cfgPrimaryColor").value = "#0f3d7a";
-  document.getElementById("cfgAccentColor").value = "#c81e51";
-  document.getElementById("cfgPhotoShape").value = "6px";
-  document.getElementById("cfgFontScale").value = "105";
-  document.getElementById("cfgPhotoOffset").value = "0";
-  document.getElementById("cfgQrMode").value = "dynamic";
-  document.getElementById("cfgShowBg").checked = true;
-  document.getElementById("cfgShowAddress").checked = true;
-  applyDesignSettings();
-  updateLivePreview();
-}
-
-function switchPhotoTab(tab) {
-  document.querySelectorAll(".tab-btn").forEach((b, i) => {
-    const names = ["webcam", "drive", "upload"];
-    b.classList.toggle("active", names[i] === tab);
-  });
-  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
-  document.getElementById(`tab-${tab}`).classList.add("active");
-}
-
-async function startWebcam() {
+async function sync() {
   try {
-    if (webcamStream) webcamStream.getTracks().forEach(t => t.stop());
-    const deviceId = document.getElementById("cameraSelect").value;
-    const constraints = { video: deviceId ? { deviceId: { exact: deviceId } } : true };
-    webcamStream = await navigator.mediaDevices.getUserMedia(constraints);
-    document.getElementById("webcamVideo").srcObject = webcamStream;
-
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const cams = devices.filter(d => d.kind === "videoinput");
-    const sel = document.getElementById("cameraSelect");
-    if (cams.length && !sel.options.length) {
-      sel.innerHTML = cams.map((c, i) => `<option value="${c.deviceId}">${c.label || "Camera " + (i + 1)}</option>`).join("");
-    }
-  } catch (err) {
-    alert("Camera error: " + err.message);
-  }
+    say('Syncing…');
+    const d = await api(`${endpoint()}?action=getAll&pin=${encodeURIComponent($('pin').value)}`);
+    students = d.students.map(normalize); photos = d.drivePhotos || [];
+    const classes = [...new Set(students.map(s => s.CLASS_SEC).filter(Boolean))].sort();
+    $('classFilter').innerHTML = '<option value="">All Class/Sec</option>' + classes.map(c => `<option>${esc(c)}</option>`).join('');
+    renderList(); renderGallery();
+    say(`${students.length} students, ${photos.length} photos loaded.`);
+  } catch (e) { say('Sync হয়নি: ' + e.message); }
 }
-
-function captureSnapshot() {
-  const video = document.getElementById("webcamVideo");
-  const canvas = document.getElementById("captureCanvas");
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  capturedDataUrl = canvas.toDataURL("image/jpeg", 0.9);
-  updateLivePreview();
-}
-
-function handleLocalPhoto(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    capturedDataUrl = reader.result;
-    updateLivePreview();
-  };
-  reader.readAsDataURL(file);
-}
-
-function loadPhotoFromUrl() {
-  capturedDataUrl = "";
-  updateLivePreview();
-}
-
-function renderDriveGallery() {
-  const q = (document.getElementById("driveSearch")?.value || "").toLowerCase();
-  const box = document.getElementById("driveGallery");
-  const list = drivePhotos.filter(p => !q || (p.name || "").toLowerCase().includes(q));
-  box.innerHTML = list.map(p => `
-    <img src="${escapeHtml(p.url)}" title="${escapeHtml(p.name)}" onclick="pickDrivePhoto('${escapeHtml(p.url)}')" />
-  `).join("");
-}
-
-function pickDrivePhoto(url) {
-  document.getElementById("f_PHOTO_URL").value = url;
-  capturedDataUrl = "";
-  updateLivePreview();
-}
-
-async function saveStudentRecord(e) {
-  e.preventDefault();
-  const statusEl = document.getElementById("syncStatus");
-  statusEl.textContent = "SAVING...";
-
-  const payload = {
-    action: "saveStudent",
-    pin: document.getElementById("apiPin").value,
-    student: {
-      UID: document.getElementById("f_UID").value.trim(),
-      CLASS_SEC: document.getElementById("f_CLASS_SEC").value.trim(),
-      ROLL: document.getElementById("f_ROLL").value.trim(),
-      MOBILE_NO: document.getElementById("f_MOBILE_NO").value.trim(),
-      NAME: document.getElementById("f_NAME").value.trim(),
-      FATHER_NAME: document.getElementById("f_FATHER_NAME").value.trim(),
-      ADDRESS: document.getElementById("f_ADDRESS").value.trim(),
-      PHOTO_URL: document.getElementById("f_PHOTO_URL").value.trim()
-    },
-    photoBase64: capturedDataUrl || ""
-  };
-
+async function save() {
+  const rec = readForm(), sent = photoData;
+  if (!rec.UID || !rec.NAME) return say('UID এবং Name দিন।');
+  $('saveBtn').disabled = true;
   try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.status !== "success") throw new Error(data.message || "Save failed");
-    statusEl.textContent = "SAVED";
-    await loadDatabase();
-  } catch (err) {
-    statusEl.textContent = "ERROR";
-    alert("Save failed: " + err.message);
-  }
+    say('Saving…');
+    const d = await api(endpoint(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveStudent', pin: $('pin').value, student: rec, photoBase64: sent }) });
+    const saved = normalize(d.student);
+    const i = students.findIndex(s => s.UID === saved.UID);
+    if (i < 0) students.push(saved); else students[i] = saved;
+    if ($('UID').value.trim() === saved.UID) { $('PHOTO_URL').value = saved.PHOTO_URL; render(); }
+    renderList(); say('Saved: ' + saved.NAME + (d.warning ? ' — ' + d.warning : ''));
+  } catch (e) { say('Save হয়নি: ' + e.message); }
+  finally { $('saveBtn').disabled = false; }
 }
 
-function addToPrintQueue() {
-  const uid = document.getElementById("f_UID").value.trim();
-  const name = document.getElementById("f_NAME").value.trim();
-  if (!uid && !name) return;
-  printQueue.push({
-    UID: uid,
-    CLASS_SEC: document.getElementById("f_CLASS_SEC").value.trim(),
-    ROLL: document.getElementById("f_ROLL").value.trim(),
-    MOBILE_NO: document.getElementById("f_MOBILE_NO").value.trim(),
-    NAME: name,
-    FATHER_NAME: document.getElementById("f_FATHER_NAME").value.trim(),
-    ADDRESS: document.getElementById("f_ADDRESS").value.trim(),
-    PHOTO_URL: capturedDataUrl || document.getElementById("f_PHOTO_URL").value.trim()
-  });
-  document.getElementById("queueCount").textContent = String(printQueue.length);
+// crop to 18:23 and compress
+function toJpeg(source, w, h) {
+  const ratio = 18 / 23, cw = Math.min(w, h * ratio), ch = cw / ratio;
+  const c = document.createElement('canvas');
+  c.width = 540; c.height = 690;
+  c.getContext('2d').drawImage(source, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, 540, 690);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('video').srcObject = null; }
+async function startCam() {
+  try {
+    const id = $('camSelect').value;
+    stopCam();
+    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id } } : { facingMode: 'environment' } });
+    $('video').srcObject = stream;
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const active = stream.getVideoTracks()[0].getSettings().deviceId;
+    $('camSelect').innerHTML = cams.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Camera ' + (i + 1))}</option>`).join('');
+    $('camSelect').value = active;
+  } catch (e) { say('Camera চালু হয়নি: ' + e.message); }
 }
 
-function openBatchModal() {
-  const box = document.getElementById("batchList");
-  box.innerHTML = printQueue.length
-    ? printQueue.map((s, i) => `<div>${i + 1}. <strong>${escapeHtml(s.NAME)}</strong> (${escapeHtml(s.UID)})</div>`).join("")
-    : `<div class="empty-state">Queue is empty</div>`;
-  document.getElementById("batchModal").style.display = "flex";
-}
-function closeBatchModal() { document.getElementById("batchModal").style.display = "none"; }
-function clearBatchQueue() { printQueue = []; document.getElementById("queueCount").textContent = "0"; openBatchModal(); }
-
-function printSingleCard() {
-  const printArea = document.getElementById("printArea");
-  const card = document.getElementById("idCardPreview").cloneNode(true);
-  printArea.innerHTML = "";
-  printArea.appendChild(card);
+async function printCards(list) {
+  if (!list.length) return say('Print Queue খালি।');
+  const v = $('orient').value === 'vertical';
+  $('pageStyle').textContent = `@page{size:${v ? '54mm 85.6mm' : '85.6mm 54mm'};margin:0}`;
+  $('printArea').innerHTML = list.map(s => buildCard(s, false)).join('');
+  say('Print-এর ছবি load হচ্ছে…');
+  const loads = [...$('printArea').querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }));
+  await Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 15000))]);
+  const missing = [...$('printArea').querySelectorAll('.photo')].filter(p => { const i = p.querySelector('img'); return !i || !i.naturalWidth; }).length;
+  say(missing ? `${missing}টি card-এ photo নেই — print-এর আগে দেখে নিন।` : 'Print ready.');
   window.print();
 }
 
-function printBatchCards() {
-  if (!printQueue.length) return;
-  const printArea = document.getElementById("printArea");
-  const template = document.getElementById("idCardPreview");
-  printArea.innerHTML = "";
-
-  printQueue.forEach(s => {
-    selectStudent(s);
-    printArea.appendChild(template.cloneNode(true));
-  });
-  closeBatchModal();
-  window.print();
-}
-
-function escapeHtml(str) {
-  return String(str || "").replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-}
-
-window.addEventListener("DOMContentLoaded", () => {
-  applyDesignSettings();
-  updateLivePreview();
-});
+$('syncBtn').onclick = sync;
+$('saveBtn').onclick = save;
+$('search').oninput = $('classFilter').onchange = renderList;
+$('photoSearch').oninput = renderGallery;
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) fill(students[b.dataset.i]); };
+$('gallery').onclick = e => { const b = e.target.closest('button'); if (b) { $('PHOTO_URL').value = photos[b.dataset.i].url; photoData = ''; render(); } };
+FIELDS.forEach(k => $(k).addEventListener('input', () => { if (k === 'PHOTO_URL') photoData = ''; render(); }));
+OPTS.forEach(k => $(k).addEventListener('input', render));
+$('resetBtn').onclick = () => { OPTS.forEach(k => { $(k).type === 'checkbox' ? $(k).checked = DEFAULTS[k] : $(k).value = DEFAULTS[k]; }); render(); };
+$('newBtn').onclick = () => fill({});
+document.querySelector('.tabs').onclick = e => {
+  const t = e.target.dataset.tab;
+  if (!t) return;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === e.target));
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== t; });
+  if (t !== 'cam') stopCam();
+};
+$('startCam').onclick = $('camSelect').onchange = startCam;
+$('stopCam').onclick = stopCam;
+$('capture').onclick = () => {
+  const v = $('video');
+  if (!v.videoWidth) return say('আগে camera start করুন।');
+  photoData = toJpeg(v, v.videoWidth, v.videoHeight); render(); say('Captured. এবার Save করুন।');
+};
+$('fileInput').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { photoData = toJpeg(im, im.width, im.height); URL.revokeObjectURL(url); render(); };
+  im.onerror = () => say('এই image পড়া গেল না।');
+  im.src = url;
+};
+const count = () => { $('printQueueBtn').textContent = `Print Queue (${queue.length})`; };
+$('queueBtn').onclick = () => {
+  const s = current();
+  if (!s.UID) return say('UID দিন।');
+  queue = queue.filter(q => q.UID !== s.UID).concat(s); count(); say(s.NAME + ' queue-তে যোগ হলো।');
+};
+$('clearQueueBtn').onclick = () => { queue = []; count(); };
+$('printBtn').onclick = () => printCards([current()]);
+$('printQueueBtn').onclick = () => printCards(queue);
+render();
