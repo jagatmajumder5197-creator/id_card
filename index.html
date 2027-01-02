@@ -1,74 +1,116 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JAGATINFRAS_ID_CARD</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Roboto+Condensed:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>JAGATINFRAS_ID_CARD</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Roboto+Condensed:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <img src="Images/jagatinfras.png" alt="" onerror="this.style.display='none'">
-  <h1>JAGATINFRAS_ID_CARD</h1>
-  <input id="pin" type="password" placeholder="Security PIN" autocomplete="off">
-  <button id="syncBtn">Sync Sheet &amp; Drive</button>
-  <button id="printQueueBtn">Print Queue (0)</button>
-  <button id="clearQueueBtn">Clear Queue</button>
-  <button id="printBtn" class="main">Print Current Card</button>
-</header>
-<p id="status" role="status">Enter your PIN and click Sync.</p>
-<main>
-<section>
-  <h2>Student Directory</h2>
-  <input id="search" placeholder="Search UID / Name / Roll">
-  <select id="classFilter"><option value="">All Class/Sec</option></select>
-  <ul id="list"></ul>
-</section>
-<section>
-  <h2>Record &amp; Photo</h2>
-  <div class="grid">
-    <label>UID<input id="UID"></label><label>Class / Sec<input id="CLASS_SEC"></label>
-    <label>Roll<input id="ROLL"></label><label>Phone No<input id="MOBILE_NO" inputmode="tel"></label>
-    <label class="wide">Student Name<input id="NAME"></label>
-    <label class="wide">Father's Name<input id="FATHER_NAME"></label>
-    <label class="wide">Address<textarea id="ADDRESS" rows="2"></textarea></label>
-    <label class="wide">Photo URL<input id="PHOTO_URL"></label>
-  </div>
-  <div class="tabs"><button data-tab="cam" class="on">Webcam</button><button data-tab="drive">ID_PHOTO Drive</button><button data-tab="file">Local File</button></div>
-  <div class="pane" id="cam">
-    <select id="camSelect"></select>
-    <video id="video" autoplay playsinline muted></video>
-    <button id="startCam">Start Camera</button> <button id="capture">Capture</button> <button id="stopCam">Stop</button>
-  </div>
-  <div class="pane" id="drive" hidden><input id="photoSearch" placeholder="Search photos"><div id="gallery"></div></div>
-  <div class="pane" id="file" hidden><input id="fileInput" type="file" accept="image/*"></div>
-  <button id="saveBtn" class="main">Save Record &amp; Photo to Google Drive</button>
-  <button id="queueBtn">+ Add to Batch Queue</button>
-  <button id="newBtn">New Record</button>
-</section>
-<section>
-  <h2>Card Design</h2>
-  <div class="grid" id="options">
-    <label>Orientation<select id="orient"><option value="vertical">Vertical 54×85.6</option><option value="horizontal">Horizontal 85.6×54</option></select></label>
-    <label>QR mode<select id="qrMode"><option value="dynamic">Dynamic</option><option value="static">Static</option></select></label>
-    <label class="wide">School Title<input id="title" value="JAGATINFRAS"></label>
-    <label class="wide">School Address<input id="sub" value="Vill: Dangipara, PS: Goalpokhar, Uttar Dinajpur"></label>
-    <label>School Phone<input id="schoolPhone" value="7501404434"></label><label>Year<input id="year" value="2027"></label>
-    <label>Title colour<input id="primary" type="color" value="#d3122a"></label><label>Band colour<input id="accent" type="color" value="#14a85a"></label>
-    <label class="check"><input id="showBand" type="checkbox" checked> ID Card band</label>
-    <label>Photo shape<select id="shape"><option value="1.5mm">Rounded</option><option value="0">Square</option><option value="50%">Oval</option></select></label>
-    <label>Font scale<input id="scale" type="range" min="0.85" max="1.15" step="0.05" value="1"></label>
-    <label>Photo Y-offset (mm)<input id="offset" type="range" min="-4" max="6" step="0.5" value="0"></label>
-    <label class="check"><input id="useBg" type="checkbox" checked> Use bg.png</label>
-    <label class="check"><input id="showAddr" type="checkbox" checked> Show Address</label>
-    <button id="resetBtn">Reset Layout</button>
-  </div>
-  <div id="preview"></div>
-</section>
-</main>
-<div id="printArea"></div>
-<style id="pageStyle"></style>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="script.js"></script>
+  <header>
+    <img src="Images/jagatinfras.png" alt="JAGATINFRAS" onerror="this.style.display='none'">
+    <h1>JAGATINFRAS_ID_CARD</h1>
+    <input id="pin" type="password" placeholder="Security PIN" autocomplete="off">
+    <button id="syncBtn" type="button">Sync Sheet &amp; Drive</button>
+    <button id="printQueueBtn" type="button">Print Queue (0)</button>
+    <button id="clearQueueBtn" type="button">Clear Queue</button>
+    <button id="printBtn" type="button" class="main">Print Current Card</button>
+  </header>
+
+  <p id="status" role="status">Enter your PIN and click Sync.</p>
+
+  <main>
+    <section>
+      <h2>Student Directory</h2>
+      <input id="search" type="search" placeholder="Search UID / Name / Roll">
+      <select id="classFilter">
+        <option value="">All Class/Sec</option>
+      </select>
+      <ul id="list"></ul>
+    </section>
+
+    <section>
+      <h2>Record &amp; Photo</h2>
+      <div class="grid">
+        <label>UID<input id="UID" type="text" autocomplete="off"></label>
+        <label>Class / Sec<input id="CLASS_SEC" type="text" autocomplete="off"></label>
+        <label>Roll<input id="ROLL" type="text" autocomplete="off"></label>
+        <label>Phone No<input id="MOBILE_NO" type="tel" inputmode="tel" autocomplete="off"></label>
+        <label class="wide">Student Name<input id="NAME" type="text" autocomplete="off"></label>
+        <label class="wide">Father's Name<input id="FATHER_NAME" type="text" autocomplete="off"></label>
+        <label class="wide">Address<textarea id="ADDRESS" rows="2"></textarea></label>
+        <label class="wide">Photo URL<input id="PHOTO_URL" type="url" autocomplete="off"></label>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" data-tab="cam" class="on">Webcam</button>
+        <button type="button" data-tab="drive">ID_PHOTO Drive</button>
+        <button type="button" data-tab="file">Local File</button>
+      </div>
+
+      <div class="pane" id="cam">
+        <select id="camSelect"></select>
+        <video id="video" autoplay playsinline muted></video>
+        <button type="button" id="startCam">Start Camera</button>
+        <button type="button" id="capture">Capture</button>
+        <button type="button" id="stopCam">Stop</button>
+      </div>
+
+      <div class="pane" id="drive" hidden>
+        <input id="photoSearch" type="search" placeholder="Search photos">
+        <div id="gallery"></div>
+      </div>
+
+      <div class="pane" id="file" hidden>
+        <input id="fileInput" type="file" accept="image/*">
+      </div>
+
+      <button type="button" id="saveBtn" class="main">Save Record &amp; Photo to Google Drive</button>
+      <button type="button" id="queueBtn">+ Add to Batch Queue</button>
+      <button type="button" id="newBtn">New Record</button>
+    </section>
+
+    <section>
+      <h2>Card Design</h2>
+      <div class="grid" id="options">
+        <label>Orientation
+          <select id="orient">
+            <option value="vertical">Vertical 54×85.6</option>
+            <option value="horizontal">Horizontal 85.6×54</option>
+          </select>
+        </label>
+        <label>QR mode
+          <select id="qrMode">
+            <option value="dynamic">Dynamic</option>
+            <option value="static">Static</option>
+          </select>
+        </label>
+        <label class="wide">School Title<input id="title" type="text" value="JAGATINFRAS"></label>
+        <label class="wide">School Address<input id="sub" type="text" value="Vill: Dangipara, PS: Goalpokhar, Uttar Dinajpur"></label>
+        <label>School Phone<input id="schoolPhone" type="tel" value="7501404434"></label>
+        <label>Title colour<input id="primary" type="color" value="#d3122a"></label>
+        <label>Band colour<input id="accent" type="color" value="#14a85a"></label>
+        <label>Photo shape
+          <select id="shape">
+            <option value="1.5mm">Rounded</option>
+            <option value="0">Square</option>
+            <option value="50%">Oval</option>
+          </select>
+        </label>
+        <label>Font scale<input id="scale" type="range" min="0.9" max="1.2" step="0.05" value="1.05"></label>
+        <label>Photo Y-offset (mm)<input id="offset" type="range" min="-4" max="6" step="0.5" value="0"></label>
+        <label class="check"><input id="useBg" type="checkbox" checked> Use bg.png</label>
+        <label class="check"><input id="showAddr" type="checkbox" checked> Show Address</label>
+        <button type="button" id="resetBtn">Reset Layout</button>
+      </div>
+      <div id="preview"></div>
+    </section>
+  </main>
+
+  <div id="printArea"></div>
+  <style id="pageStyle"></style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
