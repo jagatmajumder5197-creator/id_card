@@ -1,6 +1,6 @@
 'use strict';
-// Apps Script /exec URL এখানে বসান, অথবা প্রথম Sync-এ চাওয়া হবে
-const APPS_SCRIPT_URL = '';
+// Apps Script Web App (/exec) URL
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby-OIqG-Hj9XxrM8Zkn2QUEeTn1KzQK1qkxirqnj3PLtq2V5-EEpnGYS4HwhmDWWHLbxg/exec';
 const $ = id => document.getElementById(id);
 const FIELDS = ['UID','CLASS_SEC','ROLL','NAME','FATHER_NAME','ADDRESS','MOBILE_NO','PHOTO_URL'];
 const OPTS = ['orient','qrMode','title','sub','primary','accent','shape','scale','offset','useBg','showAddr'];
@@ -35,12 +35,12 @@ function qrData(s) {
     q.addData(`UID: ${s.UID}\nName: ${s.NAME}\nClass: ${s.CLASS_SEC}\nRoll: ${s.ROLL}\nPhone: ${s.MOBILE_NO}`);
     q.make();
     return q.createDataURL(6, 12);
-  } catch (e) { say('QR তৈরি হয়নি: তথ্য খুব বড়।'); return 'Images/qr.png'; }
+  } catch (e) { say('QR not created: data is too large.'); return 'Images/qr.png'; }
 }
 const img = (src, cls = '') => src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.style.display='none'">` : '';
 const size = (text, width, max) => Math.min(max, width * 2 / (Math.max(text.length, 1) * 0.68)).toFixed(2);
 
-// Preview ও Print দুটোই এই একই function থেকে তৈরি হয়
+// Preview and print are both built by this function
 function buildCard(s, isPreview) {
   const o = $('orient').value, title = $('title').value, sub = $('sub').value;
   const w = o === 'vertical' ? 30 : 59;
@@ -72,7 +72,7 @@ function renderList() {
   $('list').innerHTML = students.map((s, i) => ({ s, i }))
     .filter(({ s }) => (!c || s.CLASS_SEC === c) && `${s.UID} ${s.NAME} ${s.ROLL}`.toLowerCase().includes(q))
     .map(({ s, i }) => `<li><button data-i="${i}">${s.PHOTO_URL ? '🟢' : '🔴'} ${esc(s.NAME)}<br><small>${esc(s.UID)} | ${esc(s.CLASS_SEC)} | Roll ${esc(s.ROLL)}</small></button></li>`)
-    .join('') || '<li>কোনো student পাওয়া যায়নি।</li>';
+    .join('') || 'No students found.';
 }
 function renderGallery() {
   const q = $('photoSearch').value.toLowerCase();
@@ -84,7 +84,7 @@ function endpoint() {
   let u = APPS_SCRIPT_URL || localStorage.getItem('idcard_url');
   if (!u) {
     u = (prompt('Apps Script Web App URL (/exec)') || '').trim();
-    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) throw new Error('সঠিক /exec URL দিন');
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) throw new Error('Enter a valid /exec URL');
     localStorage.setItem('idcard_url', u);
   }
   return u;
@@ -105,11 +105,11 @@ async function sync() {
     $('classFilter').innerHTML = '<option value="">All Class/Sec</option>' + classes.map(c => `<option>${esc(c)}</option>`).join('');
     renderList(); renderGallery();
     say(`${students.length} students, ${photos.length} photos loaded.`);
-  } catch (e) { say('Sync হয়নি: ' + e.message); }
+  } catch (e) { say('Sync failed: ' + e.message); }
 }
 async function save() {
   const rec = readForm(), sent = photoData;
-  if (!rec.UID || !rec.NAME) return say('UID এবং Name দিন।');
+  if (!rec.UID || !rec.NAME) return say('Enter UID and Name.');
   $('saveBtn').disabled = true;
   try {
     say('Saving…');
@@ -120,7 +120,7 @@ async function save() {
     if (i < 0) students.push(saved); else students[i] = saved;
     if ($('UID').value.trim() === saved.UID) { $('PHOTO_URL').value = saved.PHOTO_URL; render(); }
     renderList(); say('Saved: ' + saved.NAME + (d.warning ? ' — ' + d.warning : ''));
-  } catch (e) { say('Save হয়নি: ' + e.message); }
+  } catch (e) { say('Save failed: ' + e.message); }
   finally { $('saveBtn').disabled = false; }
 }
 
@@ -143,19 +143,19 @@ async function startCam() {
     const active = stream.getVideoTracks()[0].getSettings().deviceId;
     $('camSelect').innerHTML = cams.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Camera ' + (i + 1))}</option>`).join('');
     $('camSelect').value = active;
-  } catch (e) { say('Camera চালু হয়নি: ' + e.message); }
+  } catch (e) { say('Camera could not start: ' + e.message); }
 }
 
 async function printCards(list) {
-  if (!list.length) return say('Print Queue খালি।');
+  if (!list.length) return say('Print queue is empty.');
   const v = $('orient').value === 'vertical';
   $('pageStyle').textContent = `@page{size:${v ? '54mm 85.6mm' : '85.6mm 54mm'};margin:0}`;
   $('printArea').innerHTML = list.map(s => buildCard(s, false)).join('');
-  say('Print-এর ছবি load হচ্ছে…');
+  say('Loading images for print…');
   const loads = [...$('printArea').querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }));
   await Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 15000))]);
   const missing = [...$('printArea').querySelectorAll('.photo')].filter(p => { const i = p.querySelector('img'); return !i || !i.naturalWidth; }).length;
-  say(missing ? `${missing}টি card-এ photo নেই — print-এর আগে দেখে নিন।` : 'Print ready.');
+  say(missing ? `${missing} card(s) have no photo. Check before printing.` : 'Print ready.');
   window.print();
 }
 
@@ -180,22 +180,22 @@ $('startCam').onclick = $('camSelect').onchange = startCam;
 $('stopCam').onclick = stopCam;
 $('capture').onclick = () => {
   const v = $('video');
-  if (!v.videoWidth) return say('আগে camera start করুন।');
-  photoData = toJpeg(v, v.videoWidth, v.videoHeight); render(); say('Captured. এবার Save করুন।');
+  if (!v.videoWidth) return say('Start the camera first.');
+  photoData = toJpeg(v, v.videoWidth, v.videoHeight); render(); say('Captured. Now click Save.');
 };
 $('fileInput').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
   const url = URL.createObjectURL(f), im = new Image();
   im.onload = () => { photoData = toJpeg(im, im.width, im.height); URL.revokeObjectURL(url); render(); };
-  im.onerror = () => say('এই image পড়া গেল না।');
+  im.onerror = () => say('Could not read this image.');
   im.src = url;
 };
 const count = () => { $('printQueueBtn').textContent = `Print Queue (${queue.length})`; };
 $('queueBtn').onclick = () => {
   const s = current();
-  if (!s.UID) return say('UID দিন।');
-  queue = queue.filter(q => q.UID !== s.UID).concat(s); count(); say(s.NAME + ' queue-তে যোগ হলো।');
+  if (!s.UID) return say('Enter UID.');
+  queue = queue.filter(q => q.UID !== s.UID).concat(s); count(); say(s.NAME + ' added to the queue.');
 };
 $('clearQueueBtn').onclick = () => { queue = []; count(); };
 $('printBtn').onclick = () => printCards([current()]);
