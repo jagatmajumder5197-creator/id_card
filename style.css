@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;background:#eef3f7;color:#14213d}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#0b2a6f;color:#fff}
+header img{height:36px}h1{font-size:18px;margin:0 auto 0 0}h2{font-size:15px;margin:0 0 10px}
+input,select,textarea,button{font:inherit;padding:7px 9px;border:1px solid #b9c6d6;border-radius:6px;background:#fff;color:#14213d}
+button{cursor:pointer}button.main,.tabs .on{background:#00799e;border-color:#00799e;color:#fff}
+:focus-visible{outline:3px solid #f2a900}
+#status{margin:8px 16px;font-weight:600}
+main{display:grid;grid-template-columns:260px minmax(320px,1fr) 400px;gap:12px;padding:0 12px 20px}
+section{background:#fff;border-radius:8px;padding:12px;min-width:0}
+section>input,section>select{width:100%;margin-bottom:8px}
+#list{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
+#list button{width:100%;text-align:left;border:0;border-bottom:1px solid #e3e9f0;border-radius:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.grid label{display:flex;flex-direction:column;font-size:12px;min-width:0}.grid .wide{grid-column:1/-1}
+.grid .check{flex-direction:row;gap:6px;align-items:center}
+.tabs{display:flex;gap:4px;margin-bottom:8px}.pane{margin-bottom:10px}
+video{display:block;width:100%;max-height:260px;background:#000;margin:6px 0}
+#gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:240px;overflow:auto;margin-top:6px}
+#gallery button{padding:2px;font-size:10px;overflow:hidden}#gallery img{width:100%;height:70px;object-fit:cover}
+#preview{zoom:1.6;display:flex;justify-content:center;overflow:auto}
+
+.card{position:relative;width:54mm;height:85.6mm;overflow:hidden;background:#fff;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#10182b;line-height:1.15;flex:none;box-shadow:0 0 0 1px #ccd;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card.horizontal{width:85.6mm;height:54mm}
+.card>*{position:absolute}
+.card .bg{inset:0;width:100%;height:100%}
+.logo{left:2mm;top:2.5mm;width:9mm;height:9mm;object-fit:contain}
+.qr{right:2mm;top:2.5mm;width:9.5mm;height:9.5mm;background:#fff}.qr img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.head{left:12mm;right:12mm;top:2.5mm;text-align:center}
+.school{font-weight:700;color:var(--p);text-wrap:balance}
+.sub{margin-top:.8mm;text-wrap:balance}
+.photo{left:3mm;top:calc(31mm + var(--y));width:18mm;height:23mm;border-radius:var(--r);overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.info{left:23mm;right:2.5mm;top:28mm}
+.name{font-weight:700;color:var(--p);font-size:calc(3.3mm*var(--s));margin-bottom:1mm;overflow-wrap:anywhere}
+.f{margin-bottom:.8mm}
+.f b{display:block;white-space:nowrap;font-size:calc(1.85mm*var(--s));color:var(--a)}
+.f span{display:block;font-weight:700;font-size:calc(2.6mm*var(--s));overflow-wrap:anywhere}
+.f.addr span{font-size:calc(2.2mm*var(--s));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.uid{left:3mm;bottom:6mm;font-size:2mm;font-weight:700}
+.sign{right:3mm;bottom:5.5mm;width:11mm;text-align:center;font-size:1.8mm}
+.sign img{display:block;width:100%;height:4mm;object-fit:contain}
+.horizontal .head{left:13mm;right:13mm}
+.horizontal .photo{top:calc(18mm + var(--y));left:4mm;width:19mm;height:24mm}
+.horizontal .info{left:27mm;right:4mm;top:16mm;display:grid;grid-template-columns:1fr 1fr;column-gap:2mm;align-content:start}
+.horizontal .name,.horizontal .addr,.horizontal .father{grid-column:1/-1}
+.horizontal .uid{bottom:3.5mm}.horizontal .sign{bottom:3mm}
+
+#printArea{display:none}
+@media print{
+  body{background:#fff}body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .card{box-shadow:none;break-after:page;page-break-after:always}
+  #printArea .card:last-child{break-after:auto;page-break-after:auto}
+}
+@media(max-width:1050px){main{grid-template-columns:1fr}#list{max-height:260px}}
